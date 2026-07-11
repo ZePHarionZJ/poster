@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电影海报墙</title>
+  <style>
+    :root {
+      --bg: #0d0d12;
+      --bg-card: #16161f;
+      --text: #f5f5f7;
+      --muted: #a0a0ad;
+      --accent: #e50914;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1a1a24 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container { padding: 48px 24px 0; }
+
+    header { text-align: center; margin-bottom: 48px; }
+    header h1 { font-size: 2.6rem; letter-spacing: 0.12em; font-weight: 700; }
+    header h1 .accent { color: var(--accent); }
+    header p { margin-top: 12px; color: var(--muted); font-size: 0.95rem; letter-spacing: 0.04em; }
+
+    .wall {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 28px;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .poster {
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      border: none; color: inherit; text-align: left; font: inherit;
+      padding: 0; width: 100%; display: block;
+    }
+    .poster:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 16px 40px rgba(229, 9, 20, 0.35); }
+    .poster .img-wrap { position: relative; width: 100%; aspect-ratio: 2 / 3; background: #222; }
+    .poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.25s ease; }
+    .poster:hover img { filter: brightness(1.05); }
+    .poster .meta { padding: 14px 14px 18px; }
+    .poster .title { font-size: 1.02rem; font-weight: 600; line-height: 1.3; margin-bottom: 4px; }
+    .poster .en { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; line-height: 1.2; }
+    .poster .year { font-size: 0.85rem; color: var(--muted); letter-spacing: 0.05em; }
+
+    /* ---------- Detail view ---------- */
+    #detail { display: none; }
+    #detail.active { display: block; }
+    #wall.hidden { display: none; }
+
+    .detail-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+    }
+
+    .detail-cover { flex: 0 0 320px; }
+    .detail-cover img {
+      width: 100%;
+      border-radius: 14px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+      display: block;
+      background: #222;
+    }
+
+    .detail-info { flex: 1; min-width: 0; padding-top: 8px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text); padding: 9px 16px; border-radius: 24px;
+      cursor: pointer; font-size: 0.9rem; margin-bottom: 22px;
+      transition: background 0.2s ease;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.16); }
+
+    .detail-info h2 { font-size: 2.4rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.15; }
+    .detail-info .en-title { color: var(--muted); font-size: 1rem; margin-top: 6px; }
+    .detail-info .year { color: var(--accent); font-size: 1.05rem; margin-top: 10px; letter-spacing: 0.08em; }
+
+    .meta-rows { margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .meta-rows .row {
+      display: flex; gap: 16px; padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .meta-rows .k {
+      flex: 0 0 64px; color: var(--muted); font-size: 0.92rem; letter-spacing: 0.1em;
+    }
+    .meta-rows .v { flex: 1; font-size: 0.98rem; line-height: 1.6; color: #e6e6ec; }
+    .meta-rows .v.rating { color: #ffcf5c; font-weight: 600; }
+
+    .detail-info .synopsis {
+      margin-top: 24px; font-size: 1.05rem; line-height: 1.9; color: #d7d7df;
+    }
+    .detail-info .label {
+      display: inline-block; margin-top: 18px;
+      font-size: 0.78rem; letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase;
+    }
+
+    footer { text-align: center; padding: 32px 24px 40px; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.04em; }
+    footer .sign { margin-top: 6px; color: var(--text); font-size: 0.95rem; letter-spacing: 0.1em; }
+
+    @media (max-width: 720px) {
+      header h1 { font-size: 1.9rem; }
+      .wall { gap: 18px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+      .detail-inner { flex-direction: column; align-items: center; gap: 24px; }
+      .detail-cover { flex: 0 0 auto; width: 260px; }
+      .detail-info { text-align: left; width: 100%; }
+      .detail-info h2 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>电影<span class="accent">海报墙</span></h1>
+      <p>精选 20 部电影 · 真实海报来自维基百科</p>
+    </header>
+
+    <main class="wall" id="wall"></main>
+
+    <section id="detail">
+      <div class="detail-inner">
+        <div class="detail-cover">
+          <img id="detail-img" src="" alt="" />
+        </div>
+        <div class="detail-info">
+          <button class="back-btn" id="back-btn">← 返回海报墙</button>
+          <h2 id="detail-title"></h2>
+          <div class="en-title" id="detail-en"></div>
+          <div class="year" id="detail-year"></div>
+          <div class="meta-rows">
+            <div class="row"><span class="k">导演</span><span class="v" id="detail-director"></span></div>
+            <div class="row"><span class="k">主演</span><span class="v" id="detail-cast"></span></div>
+            <div class="row"><span class="k">评分</span><span class="v rating" id="detail-rating"></span></div>
+          </div>
+          <p class="synopsis" id="detail-synopsis"></p>
+          <span class="label">剧情简介</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    电影海报墙 · 海报图片来源维基百科（合理使用），数据仅为演示
+    <div class="sign">署名：杖屦</div>
+  </footer>
+
+  <script>
+    const movies = [
+      // —— 本轮新增 ——
+      {
+        id: "life-of-pi", title: "少年派的奇幻漂流", en: "Life of Pi", year: 2012,
+        img: "https://upload.wikimedia.org/wikipedia/en/5/57/Life_of_Pi_2012_Poster.jpg",
+        director: "李安", cast: "苏拉·沙玛、伊尔凡·可汗、塔布", rating: "IMDb 7.9",
+        synopsis: "少年派遭遇海难，与一只名叫理查德·帕克的孟加拉虎在救生艇上漂浮了 227 天。在茫茫太平洋的绝境中，他必须直面恐惧、信仰与生存的真相，展开一场关于人与自我、现实与故事的哲思之旅。"
+      },
+      {
+        id: "castle-in-the-sky", title: "天空之城", en: "Castle in the Sky", year: 1986,
+        img: "https://upload.wikimedia.org/wikipedia/en/f/f5/Castle_in_the_Sky_%281986%29.png",
+        director: "宫崎骏", cast: "田中真弓、横泽启子、寺田农", rating: "IMDb 8.0",
+        synopsis: "少女希达与少年巴鲁为寻找传说中的飞行城堡拉普达，被军方与空贼一路追捕。两人凭借神秘的飞行石，揭开一座悬浮于云端、蕴含远古科技的失落文明之谜。"
+      },
+      {
+        id: "howls-moving-castle", title: "哈尔的移动城堡", en: "Howl's Moving Castle", year: 2004,
+        img: "https://upload.wikimedia.org/wikipedia/en/a/a0/Howls-moving-castleposter.jpg",
+        director: "宫崎骏", cast: "倍赏千惠子、木村拓哉、美轮明宏", rating: "IMDb 8.2",
+        synopsis: "被荒野女巫诅咒成老妇的帽子店少女苏菲，误入魔法师哈尔会行走的移动城堡。在战火与魔法交织的世界里，她逐渐读懂哈尔孤独的内心，也找回了真实的自己。"
+      },
+      // —— 上一轮新增 ——
+      {
+        id: "pirates", title: "加勒比海盗", en: "Pirates of the Caribbean", year: 2003,
+        img: "https://upload.wikimedia.org/wikipedia/en/8/89/Pirates_of_the_Caribbean_-_The_Curse_of_the_Black_Pearl.png",
+        director: "戈尔·维宾斯基", cast: "约翰尼·德普、奥兰多·布鲁姆、凯拉·奈特莉", rating: "IMDb 8.1",
+        synopsis: "海盗船长杰克·斯派罗与铁匠威尔·特纳联手，从被诅咒的“黑珍珠号”船员手中救出伊丽莎白。一场关于宝藏、诅咒与自由的大航海冒险就此展开，荒诞中尽是浪漫。"
+      },
+      {
+        id: "detachment", title: "超脱", en: "Detachment", year: 2011,
+        img: "https://upload.wikimedia.org/wikipedia/en/2/20/Detachment_poster.jpg",
+        director: "托尼·凯耶", cast: "阿德里安·布劳迪、克里斯蒂娜·亨德里克斯、刘玉玲", rating: "IMDb 7.7",
+        synopsis: "代课教师亨利试图在冷漠的校园与破碎的生活中保持距离，却在一次次与边缘学生的相遇里，被迫直面自己深藏的孤独与创伤。这是一部关于教育与疏离的沉静之作。"
+      },
+      {
+        id: "good-will-hunting", title: "心灵捕手", en: "Good Will Hunting", year: 1997,
+        img: "https://upload.wikimedia.org/wikipedia/en/5/52/Good_Will_Hunting.png",
+        director: "格斯·范·桑特", cast: "马特·达蒙、罗宾·威廉姆斯、本·阿弗莱克", rating: "IMDb 8.3",
+        synopsis: "麻省理工的清洁工威尔拥有过人天赋却自甘堕落。在心理医生尚恩的耐心引导下，他终于学会卸下防备，正视自己的才华与情感，也勇敢地去拥抱爱与未来。"
+      },
+      {
+        id: "silence-of-the-lambs", title: "沉默的羔羊", en: "The Silence of the Lambs", year: 1991,
+        img: "https://upload.wikimedia.org/wikipedia/en/8/86/The_Silence_of_the_Lambs_poster.jpg",
+        director: "乔纳森·戴米", cast: "朱迪·福斯特、安东尼·霍普金斯", rating: "IMDb 8.6",
+        synopsis: "见习特工克拉丽斯为追捕连环杀手“水牛比尔”，向被囚的精神病学家汉尼拔求助。在这场智力与心理的博弈中，她也必须直面自己童年阴影，完成一次惊心动魄的成长。"
+      },
+      {
+        id: "godfather-2", title: "教父2", en: "The Godfather Part II", year: 1974,
+        img: "https://upload.wikimedia.org/wikipedia/en/0/03/Godfather_part_ii.jpg",
+        director: "弗朗西斯·福特·科波拉", cast: "阿尔·帕西诺、罗伯特·德尼罗", rating: "IMDb 9.0",
+        synopsis: "影片双线交织，一边讲述年轻的维托·柯里昂如何白手起家，一边呈现迈克尔将家族帝国扩张却日益孤立的悲剧。权谋之下，是家族的兴衰与人性的沦丧。"
+      },
+      {
+        id: "dead-poets-society", title: "死亡诗社", en: "Dead Poets Society", year: 1989,
+        img: "https://upload.wikimedia.org/wikipedia/en/8/86/Dead_poets_society.png",
+        director: "彼得·威尔", cast: "罗宾·威廉姆斯、伊桑·霍克、罗伯特·肖恩·莱纳德", rating: "IMDb 8.1",
+        synopsis: "文学老师基廷用“抓住当下（Carpe Diem）”的理念唤醒了寄宿学校里的少年们。当理想与现实碰撞，一群学生在诗歌与自由中完成了痛苦的青春觉醒。"
+      },
+      {
+        id: "scent-of-a-woman", title: "闻香识女人", en: "Scent of a Woman", year: 1992,
+        img: "https://upload.wikimedia.org/wikipedia/en/9/91/Scent_of_a_Woman.jpg",
+        director: "马丁·布莱斯特", cast: "阿尔·帕西诺、克里斯·奥唐纳", rating: "IMDb 8.0",
+        synopsis: "中学生查理陪退役盲军官史法兰度周末，原以为是一场煎熬，却在对方暴躁而通透的人生态度中，学会了坚守原则与尊严。一段关于勇气与救赎的旅程就此展开。"
+      },
+      // —— 最初 10 部 ——
+      {
+        id: "inception", title: "Inception", year: 2010,
+        img: "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg",
+        director: "克里斯托弗·诺兰", cast: "莱昂纳多·迪卡普里奥、约瑟夫·高登-莱维特、玛丽昂·歌迪亚", rating: "IMDb 8.8",
+        synopsis: "多姆·柯布是一名能潜入他人梦境窃取秘密的“盗梦者”。他接受了一项更危险的任务——在目标的潜意识中植入一个想法（Inception）。随着层层梦境不断深入，现实与幻境的边界逐渐模糊，他也必须直面深埋心底的过往。"
+      },
+      {
+        id: "interstellar", title: "Interstellar", year: 2014,
+        img: "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg",
+        director: "克里斯托弗·诺兰", cast: "马修·麦康纳、安妮·海瑟薇、杰西卡·查斯坦", rating: "IMDb 8.7",
+        synopsis: "地球环境持续恶化，人类濒临灭绝。前宇航员库珀加入一项穿越虫洞的秘密任务，前往遥远的星系寻找适宜居住的新家园。而相对论带来的时间代价，让他在守护亲情与拯救人类之间陷入痛苦的抉择。"
+      },
+      {
+        id: "shawshank", title: "The Shawshank Redemption", year: 1994,
+        img: "https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg",
+        director: "弗兰克·德拉邦特", cast: "蒂姆·罗宾斯、摩根·弗里曼", rating: "IMDb 9.3",
+        synopsis: "银行家安迪因冤案入狱，在高墙之内依旧坚守希望与尊严。他用近二十年的隐忍与智慧完成了一场震撼人心的自我救赎，印证了那句箴言——“希望是好事，也许是人间至善”。"
+      },
+      {
+        id: "dark-knight", title: "The Dark Knight", year: 2008,
+        img: "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg",
+        director: "克里斯托弗·诺兰", cast: "克里斯蒂安·贝尔、希斯·莱杰、艾伦·艾克哈特", rating: "IMDb 9.0",
+        synopsis: "哥谭市陷入混乱，蝙蝠侠、戈登警长与检察官哈维联手打击黑帮，却遭遇毫无底线的犯罪天才“小丑”。在秩序与混沌的对撞中，英雄必须追问自己究竟愿意为这座城市付出多大代价。"
+      },
+      {
+        id: "pulp-fiction", title: "Pulp Fiction", year: 1994,
+        img: "https://upload.wikimedia.org/wikipedia/en/3/3b/Pulp_Fiction_%281994%29_poster.jpg",
+        director: "昆汀·塔伦蒂诺", cast: "约翰·特拉沃尔塔、乌玛·瑟曼、塞缪尔·杰克逊", rating: "IMDb 8.9",
+        synopsis: "两名杀手、一位拳击手、黑帮老大之妻的故事在非线性叙事中交错展开。昆汀以犀利对白与黑色幽默，串起几段充满意外与暴力的都市传奇，重新定义了犯罪电影的节奏。"
+      },
+      {
+        id: "forrest-gump", title: "Forrest Gump", year: 1994,
+        img: "https://upload.wikimedia.org/wikipedia/en/6/67/Forrest_Gump_poster.jpg",
+        director: "罗伯特·泽米吉斯", cast: "汤姆·汉克斯、罗宾·怀特、加里·西尼斯", rating: "IMDb 8.8",
+        synopsis: "智商不高却心地纯善的阿甘，凭借最简单的执着跑过了美国历史的多个重要时刻。在他眼中，人生就像一盒巧克力，你永远不知道下一颗是什么味道。"
+      },
+      {
+        id: "matrix", title: "The Matrix", year: 1999,
+        img: "https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png",
+        director: "沃卓斯基姐妹", cast: "基努·里维斯、劳伦斯·菲什伯恩、凯瑞-安·莫斯", rating: "IMDb 8.7",
+        synopsis: "程序员尼奥发现所谓现实不过是机器操控的虚拟矩阵。在神秘导师墨菲斯的指引下，他踏上觉醒与反抗之路，并逐步直面自己作为“救世主”的命运。"
+      },
+      {
+        id: "parasite", title: "Parasite", year: 2019,
+        img: "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
+        director: "奉俊昊", cast: "宋康昊、李善均、赵汝贞", rating: "IMDb 8.5",
+        synopsis: "贫穷的金家通过精心设计的骗局逐一渗透进富裕的朴家，两个阶层在一个屋檐下短暂共生。然而隐藏在地下室的秘密，最终引爆了一场无法挽回的悲剧，揭开了阶级鸿沟的残酷真相。"
+      },
+      {
+        id: "spirited-away", title: "Spirited Away", year: 2001,
+        img: "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
+        director: "宫崎骏", cast: "柊瑠美、入野自由、夏木真理", rating: "IMDb 8.6",
+        synopsis: "少女千寻误入神灵出没的奇异世界，父母被变成了猪。为救回家人，她必须在汤屋打工、牢记自己的名字，在一段奇幻旅程中学会勇敢与成长。"
+      },
+      {
+        id: "blade-runner-2049", title: "Blade Runner 2049", year: 2017,
+        img: "https://upload.wikimedia.org/wikipedia/en/9/9b/Blade_Runner_2049_poster.png",
+        director: "丹尼斯·维伦纽瓦", cast: "瑞恩·高斯林、哈里森·福特、安娜·德·阿玛斯", rating: "IMDb 8.0",
+        synopsis: "复制人 K 在追查一桩尘封秘密时，逐渐触及关乎两个族类存亡的真相。他在冰冷的未来都市中踏上寻找传奇“戴克”的旅程，也重新审视着何为人性这一永恒命题。"
+      }
+    ];
+
+    const wall = document.getElementById("wall");
+    const detail = document.getElementById("detail");
+    const detailImg = document.getElementById("detail-img");
+    const detailTitle = document.getElementById("detail-title");
+    const detailEn = document.getElementById("detail-en");
+    const detailYear = document.getElementById("detail-year");
+    const detailDirector = document.getElementById("detail-director");
+    const detailCast = document.getElementById("detail-cast");
+    const detailRating = document.getElementById("detail-rating");
+    const detailSynopsis = document.getElementById("detail-synopsis");
+
+    function fallback(seed) {
+      return `https://picsum.photos/seed/${seed}/400/600`;
+    }
+
+    // Build wall
+    movies.forEach((m) => {
+      const card = document.createElement("button");
+      card.className = "poster";
+      card.setAttribute("data-id", m.id);
+      const enLine = m.en ? `<div class="en">${m.en}</div>` : "";
+      card.innerHTML = `
+        <div class="img-wrap">
+          <img src="${m.img}" alt="${m.title} 海报" loading="lazy"
+               onerror="this.onerror=null;this.src='${fallback(m.id)}';" />
+        </div>
+        <div class="meta">
+          <div class="title">${m.title}</div>
+          ${enLine}
+          <div class="year">${m.year}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => { location.hash = "#/movie/" + m.id; });
+      wall.appendChild(card);
+    });
+
+    function showWall() {
+      wall.classList.remove("hidden");
+      detail.classList.remove("active");
+      window.scrollTo(0, 0);
+    }
+
+    function showDetail(id) {
+      const m = movies.find((x) => x.id === id);
+      if (!m) { showWall(); return; }
+      detailImg.src = m.img;
+      detailImg.alt = m.title + " 海报";
+      detailImg.onerror = () => { detailImg.onerror = null; detailImg.src = fallback(m.id); };
+      detailTitle.textContent = m.title;
+      detailEn.textContent = m.en ? m.en + " · " + m.year : "";
+      detailYear.textContent = m.year + " 年上映";
+      detailDirector.textContent = m.director;
+      detailCast.textContent = m.cast;
+      detailRating.textContent = m.rating;
+      detailSynopsis.textContent = m.synopsis;
+      wall.classList.add("hidden");
+      detail.classList.add("active");
+      window.scrollTo(0, 0);
+    }
+
+    function route() {
+      const match = location.hash.match(/^#\/movie\/(.+)$/);
+      if (match) showDetail(match[1]);
+      else showWall();
+    }
+
+    document.getElementById("back-btn").addEventListener("click", () => { location.hash = ""; });
+    window.addEventListener("hashchange", route);
+    route();
+  </script>
+</body>
+</html>
